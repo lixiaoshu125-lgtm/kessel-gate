@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Kessel Gate</title>
+<style>
+@font-face{font-family:Px;src:url(fonts/PressStart2P-Regular.ttf)}
+@font-face{font-family:Vt;src:url(fonts/VT323-Regular.ttf)}
+:root{--ink:#1d211d;--slate:#2e332f;--mid:#4a524a;--green:#6f7f62;--sage:#9aa58a;--paper:#e2d9bf;--paper2:#e8e0c8;--red:#a3402f;--ok:#4f7a46;--amber:#d9a441;--wood:#5b4a37}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{background:#0d0f0d;height:100%;overflow:hidden;-webkit-touch-callout:none;touch-action:manipulation;overscroll-behavior:none}
+#wrap{position:absolute;left:0;top:0;width:430px;height:932px;transform-origin:0 0}
+.app{width:430px;height:932px;background:var(--slate);display:flex;flex-direction:column;overflow:hidden;position:relative;font-family:Vt;color:var(--paper);user-select:none}
+.app::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:50;background:repeating-linear-gradient(0deg,rgba(0,0,0,.09) 0 1px,transparent 1px 3px)}
+.px{font-family:Px}
+/* top bar */
+.top{height:42px;background:var(--ink);display:flex;align-items:center;justify-content:space-between;padding:0 12px;border-bottom:3px solid #000;flex:none}
+.top .t{font-family:Px;font-size:10px;letter-spacing:1px}
+.top .m{font-size:17px;color:var(--sage);display:flex;align-items:center;gap:6px}
+.dot{width:9px;height:9px;background:#8fd16a;box-shadow:0 0 6px #8fd16a;display:inline-block}
+.dot.load{background:var(--amber);box-shadow:0 0 6px var(--amber);animation:blink 1s steps(2) infinite}
+.dot.off{background:#c0533f;box-shadow:none}
+.demo{position:absolute;top:42px;left:0;right:0;z-index:40;background:var(--amber);color:#1b1b1b;font-family:Px;font-size:7px;padding:4px 8px;text-align:center;letter-spacing:.5px}
+/* queue */
+.queue{height:126px;flex:none;background:url(img/queue.jpg) center 60%/auto 100%;border-bottom:4px solid #000;position:relative;transition:background-position 1.4s steps(14)}
+.queue .n{position:absolute;left:8px;bottom:6px;font-family:Px;font-size:8px;background:rgba(0,0,0,.7);padding:4px 6px}
+.sndbtn{position:absolute;right:8px;top:24px;font-family:Px;font-size:8px;background:rgba(0,0,0,.7);padding:4px 6px;cursor:pointer;color:var(--sage)}
+.queue .today{position:absolute;right:8px;bottom:6px;font-family:Px;font-size:8px;background:rgba(0,0,0,.7);padding:4px 6px;color:var(--amber)}
+/* booth */
+.booth{position:relative;height:372px;flex:none;background:#000 url(img/empty.jpg) center 30%/cover;overflow:hidden}
+.booth img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 30%;transition:opacity .25s}
+.booth img.out{opacity:0}
+.booth.enter img{animation:enter .7s steps(7) both}
+.booth.leave img{animation:leave .6s steps(6) both}
+.booth.shake img{animation:shake .4s steps(4)}
+.booth.tremble img{animation:tremble .25s steps(2) 3}
+.booth.think img{animation:breath 1.8s steps(2) infinite}
+@keyframes breath{50%{transform:translateY(3px)}}
+@keyframes enter{from{transform:translateY(60px);opacity:0}to{transform:none;opacity:1}}
+@keyframes leave{to{transform:translateX(-120px);opacity:0}}
+@keyframes shake{25%{transform:translateX(-6px)}50%{transform:translateX(6px)}75%{transform:translateX(-3px)}}
+@keyframes tremble{50%{transform:translate(2px,1px)}}
+@keyframes blink{50%{opacity:.25}}
+.mood{position:absolute;right:12px;top:12px;font-family:Px;font-size:8px;color:#fff;padding:5px 7px;border:2px solid #000;z-index:3;transition:background .2s}
+.mood.calm{background:var(--ok)}.mood.nervous{background:#b8862e}.mood.confused{background:#55708a}.mood.angry{background:var(--red)}.mood.relieved{background:#6f8a6a}
+.mood.pop{animation:pop .3s steps(3)}
+@keyframes pop{50%{transform:scale(1.35)}}
+.say{position:absolute;left:12px;right:12px;bottom:12px;background:var(--paper);color:var(--ink);border:3px solid #000;box-shadow:4px 4px 0 #000;padding:7px 10px 9px;font-size:23px;line-height:1.02;z-index:3;min-height:70px;max-height:230px;overflow-y:auto;scrollbar-width:none}
+.say::-webkit-scrollbar{display:none}
+.say.long{font-size:20px}
+.say .hint{display:block;margin-top:5px;font-size:17px;color:#7d7560}
+.say .who{font-family:Px;font-size:7px;color:var(--mid);margin-bottom:6px;display:flex;justify-content:space-between;gap:8px}
+.say .act{color:#7a6238}
+.say .sys{color:#6e6650}
+.say .wait{color:#5d6a55}
+.say .cur{display:inline-block;width:9px;height:18px;background:var(--ink);vertical-align:-2px;animation:blink .6s steps(2) infinite}
+.history{position:absolute;left:12px;top:12px;font-family:Px;font-size:7px;background:rgba(0,0,0,.65);padding:5px 7px;z-index:3;cursor:pointer;border:2px solid #000}
+/* desk */
+.desk{flex:1;background:var(--wood);background-image:repeating-linear-gradient(90deg,rgba(0,0,0,.06) 0 2px,transparent 2px 14px);padding:10px 10px 6px;display:flex;gap:8px;position:relative;border-top:4px solid #000;overflow:hidden}
+.doc{background:var(--paper);color:var(--ink);border:3px solid #000;box-shadow:3px 3px 0 rgba(0,0,0,.55);position:relative;transition:transform .5s steps(5),opacity .5s}
+.desk.in .doc{animation:docin .6s steps(6) both}
+.desk.in .doc:nth-child(2){animation-delay:.15s}
+.desk.out .doc{transform:translateY(260px) rotate(8deg)!important;opacity:0}
+@keyframes docin{from{transform:translateY(-240px) rotate(-10deg)}}
+.pass{width:53%;transform:rotate(-1.5deg)}
+.pass .h{background:#3d4a3a;color:var(--paper);font-family:Px;font-size:7px;padding:6px 7px;letter-spacing:1px}
+.pass .b{display:flex;gap:7px;padding:6px 7px 2px}
+.pass .ph{width:58px;height:70px;border:2px solid #000;background-size:240%;background-position:50% 30%;image-rendering:pixelated;flex:none}
+.perm{width:47%;transform:rotate(1.2deg);background:var(--paper2)}
+.perm .h{font-family:Px;font-size:7px;padding:7px;border-bottom:2px dashed #9c9178;letter-spacing:1px;text-align:center}
+.perm.letter{background:#f1ece0}
+.perm.letter .h{color:#7d2c22}
+.fl{font-size:18px;line-height:.98;padding:1px 3px;cursor:pointer;border:1px dashed transparent}
+.fl:hover{border-color:#9c9178}
+.fl b{display:block;font-weight:normal;color:#7a705a;font-size:13px;letter-spacing:.5px}
+.fl.flag{background:#e9c46a;outline:2px solid var(--red)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:2px 4px;padding:2px 6px 6px}
+.perm .grid{grid-template-columns:1fr;padding:5px 6px}
+.seal{position:absolute;right:6px;bottom:6px;width:34px;height:34px;border:2px solid #7d5a4a;border-radius:50%;color:#7d5a4a;font-family:Px;font-size:5px;display:flex;align-items:center;justify-content:center;text-align:center;transform:rotate(-14deg);opacity:.6;pointer-events:none}
+.stampmark{position:absolute;left:50%;top:44%;font-family:Px;font-size:17px;padding:8px 10px;border:4px solid;border-radius:4px;transform:translate(-50%,-50%) rotate(-14deg);mix-blend-mode:multiply;opacity:.9;pointer-events:none;animation:thud .35s steps(3) both;z-index:5}
+.stampmark.a{color:#2f6b2c;border-color:#2f6b2c}.stampmark.d{color:#a3271b;border-color:#a3271b}
+@keyframes thud{from{transform:translate(-50%,-50%) rotate(-14deg) scale(2.6);opacity:0}}
+.desk.thump{animation:thump .25s steps(2)}
+@keyframes thump{50%{transform:translateY(4px)}}
+.note{position:absolute;z-index:6;left:50%;top:6px;transform:translateX(-50%);font-family:Px;font-size:8px;background:var(--red);color:#fff;padding:5px 8px;border:2px solid #000;white-space:nowrap;animation:pop .3s steps(3)}
+.rulesbtn{position:absolute;right:8px;bottom:6px;font-family:Px;font-size:7px;background:var(--ink);color:var(--amber);padding:5px 6px;border:2px solid #000;cursor:pointer;z-index:4}
+/* stamps */
+.stamps{display:flex;gap:10px;padding:8px 10px;background:#4b3c2c;flex:none}
+.st{flex:1;height:46px;border:3px solid #000;font-family:Px;font-size:12px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 0 #000;letter-spacing:1px;cursor:pointer}
+.st:active{transform:translateY(3px);box-shadow:0 1px 0 #000}
+.st.a{background:var(--ok);color:#e9f2dc}.st.d{background:var(--red);color:#fbe6df}
+.st.dis{filter:grayscale(.8) brightness(.7);pointer-events:none}
+/* ask */
+.ask{background:var(--ink);padding:7px 10px 10px;border-top:3px solid #000;flex:none}
+.ask .l{font-family:Px;font-size:7px;color:var(--sage);margin-bottom:6px;display:flex;justify-content:space-between}
+.chips{display:flex;gap:6px;overflow-x:auto;margin-bottom:6px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;font-size:17px;background:var(--mid);color:var(--paper);border:2px solid #000;padding:1px 7px;cursor:pointer;white-space:nowrap}
+.row{display:flex;gap:8px}
+.in{flex:1;background:var(--paper);color:var(--ink);border:3px solid #000;font-family:Vt;font-size:21px;padding:5px 8px;outline:none;min-width:0;user-select:text}
+.go{width:70px;background:var(--green);border:3px solid #000;font-family:Px;font-size:9px;color:#101510;cursor:pointer}
+.go:disabled{filter:grayscale(1) brightness(.6)}
+/* overlays */
+.ov{position:absolute;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:rgba(10,12,10,.78)}
+.ov.hide{display:none}
+.card{width:384px;background:var(--paper);color:var(--ink);border:4px solid #000;box-shadow:6px 6px 0 #000;padding:16px 16px 14px;font-size:20px;line-height:1.05;max-height:880px;overflow:auto;animation:docin .5s steps(5) both}
+.card h1{font-family:Px;font-size:14px;margin-bottom:10px;line-height:1.4}
+.card h2{font-family:Px;font-size:8px;color:#6e6650;margin:12px 0 5px;letter-spacing:1px}
+.card ul{list-style:none}
+.card li{margin:2px 0;padding-left:18px;text-indent:-18px}
+.btn{display:block;width:100%;margin-top:14px;font-family:Px;font-size:11px;padding:12px;background:var(--slate);color:var(--paper);border:3px solid #000;box-shadow:0 4px 0 #000;cursor:pointer}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #000}
+[hidden]{display:none!important}
+.big{font-family:Px;font-size:22px;padding:6px 10px;border:4px solid;display:inline-block;transform:rotate(-4deg);margin:4px 0 10px}
+.big.ok{color:#2f6b2c}.big.no{color:#a3271b}.big.warn{color:#9a6a10}
+.title{position:absolute;inset:0;z-index:35;background:#141814 url(img/queue.jpg) center/cover;display:flex;flex-direction:column;justify-content:flex-end}
+.title .sh{background:linear-gradient(transparent,rgba(10,12,10,.92) 30%);padding:40px 22px 34px}
+.title h1{font-family:Px;font-size:30px;line-height:1.25;color:var(--paper);text-shadow:4px 4px 0 #000}
+.title p{font-size:22px;color:var(--sage);margin:12px 0 4px}
+.title .stat{font-size:20px;color:var(--paper);display:flex;gap:8px;align-items:center;margin:10px 0}
+.title .btn2{background:var(--green);color:#101510}
+.title .small{font-size:17px;color:#7f8a72;margin-top:12px}
+.card ol{padding-left:0;list-style:none;counter-reset:s}
+.card ol li{counter-increment:s;padding-left:24px;text-indent:-24px;margin:4px 0}
+.card ol li::before{content:counter(s)". ";font-family:Px;font-size:9px;color:#7a6238;display:inline-block;width:24px;text-indent:0}
+.tally{width:100%;border-collapse:collapse;font-size:18px;margin-top:4px}
+.tally td{padding:2px 2px;border-bottom:1px dashed #b5aa8e}
+.tally td:last-child{text-align:right;font-family:Px;font-size:8px}
+.rank{font-family:Px;font-size:10px;color:#6e6650;margin:2px 0 8px}
+.log{font-size:19px}
+.log .q{color:#3d4a3a}.log .a{color:var(--ink);margin-bottom:6px}
+</style></head>
+<body>
+<div id="wrap"><div class="app" id="app">
+  <div class="top"><span class="t">KESSEL GATE · DAY 1</span><span class="m"><i class="dot load" id="dot"></i><span id="mstat">EDGE0-35B · LOADING</span></span></div>
+  <div class="demo" id="demo" hidden></div>
+  <div class="queue" id="queue"><span class="n" id="qn">TRAVELER 1 / 5</span><span class="today">TODAY 2031.11.03</span><span class="sndbtn" id="sndbtn">♪ ON</span></div>
+  <div class="booth" id="booth">
+    <img id="face" class="out" alt="">
+    <span class="history" id="histbtn" hidden>LOG</span>
+    <span class="mood calm" id="mood" hidden>CALM</span>
+    <div class="say" id="say"><div class="who"><span id="who">—</span><span id="perf"></span></div><div id="line"><span class="sys">The booth is empty.</span></div></div>
+  </div>
+  <div class="desk" id="desk"></div>
+  <div class="stamps"><div class="st a dis" id="sa">APPROVED</div><div class="st d dis" id="sd">DENIED</div></div>
+  <div class="ask"><div class="l"><span>ASK THE TRAVELER</span><span id="qc">Q 0</span></div>
+    <div class="chips" id="chips"></div>
+    <div class="row"><input class="in" id="in" placeholder="Type any question..." autocomplete="off" autocorrect="off" enterkeyhint="send" maxlength="160"><button class="go" id="go">ASK</button></div></div>
+
+  <div class="title" id="title"><div class="sh">
+    <h1>KESSEL<br>GATE</h1>
+    <p>You are the border inspector. Every traveler is played live by Edge0-35B, running on this device. Ask anything. Catch the lie.</p>
+    <div class="stat"><i class="dot load" id="tdot"></i><span id="tstat">Loading Edge0-35B…</span></div>
+    <button class="btn btn2" id="contbtn" hidden>CONTINUE</button>
+    <button class="btn" id="startbtn">START SHIFT</button>
+    <div class="small">5 travelers · about 10 minutes · no internet needed</div>
+  </div></div>
+  <div class="ov hide" id="ov"><div class="card" id="card"></div></div>
+</div></div>
+
+<script>
+/* =================== Day data (fixed for the whole shift; the model never changes it) =================== */
+const TODAY = "2031.11.03";
+const RULES = [
+  "Passport must not be expired.",
+  "Every traveler needs an ENTRY PERMIT.",
+  "Permit name and number must match the passport.",
+  "The purpose the traveler states must match the permit.",
+  "Journalists need a PRESS PASS."
+];
+const T = [
+{ id:"t1", name:"Ilse Varga", last:"VARGA", first:"ILSE", age:67, sex:"F", nation:"VELMORA",
+  passport:{no:"VL-20417", born:"1964.05.02", job:"PENSIONER", expires:"2034.02.11"},
+  permit:{kind:"permit", name:"VARGA, ILSE", no:"VL-20417", purpose:"VISIT", duration:"14 DAYS"},
+  truth:{job:"RETIRED TEACHER", purpose:"VISIT", stated:"VISIT",
+    who:"A retired teacher visiting her daughter Anna, whose first baby was born six days ago.",
+    note:"Two jars of homemade plum jam in her suitcase. Harmless."},
+  facts:[{id:"baby",text:"Visiting her daughter's newborn baby"},{id:"jam",text:"Carrying homemade plum jam"}],
+  persona:`Public story and the truth are the same: you are visiting your daughter Anna in Kessel City. Anna had her first baby six days ago, a girl named Petra. You will stay at Anna's flat, 12 Linden Street, third floor, for two weeks.
+Small worry you do not volunteer: two jars of homemade plum jam in your suitcase. You fear food is not allowed. Admit it only if asked about luggage, food or anything to declare.
+Personality: warm, chatty, proud new grandmother, a little hard of hearing, calls the inspector "dear". You have nothing to hide and you are mostly calm.`,
+  secrets:`baby = you talk about your daughter's new baby; jam = you admit the plum jam`,
+  mock:[[/purpose|why|visit|reason|here for/i,[["calm","beams","My daughter Anna just had her first baby! A little girl, Petra. Six days old.",["baby"]]]],
+        [/stay|where|address|hotel/i,[["calm","smiles","At Anna's flat on Linden Street, dear. Number twelve, third floor."]]],
+        [/long|days|how many|leave/i,[["calm","counts on her fingers","Two weeks. Anna says longer, but my cat would never forgive me."]]],
+        [/declare|bag|luggage|suitcase|food|carry/i,[["nervous","fidgets with her scarf","Only clothes... and two jars of plum jam. Homemade. Is that allowed?",["jam"]]]]],
+  mockAny:[["confused","cups her ear","Sorry, dear? This glass is very thick."],["calm","smiles","I taught school for forty years. I know a careful man when I see one."]]},
+
+{ id:"t2", name:"Pavel Dorn", last:"DORN", first:"PAVEL", age:48, sex:"M", nation:"DRENNIK",
+  passport:{no:"DR-88310", born:"1983.01.27", job:"TRUCK DRIVER", expires:"2031.10.19"},
+  permit:{kind:"permit", name:"DORN, PAVEL", no:"DR-88310", purpose:"WORK", duration:"3 DAYS"},
+  truth:{job:"TRUCK DRIVER", purpose:"WORK", stated:"WORK",
+    who:"A truck driver delivering furniture parts. He knew his passport had expired.",
+    note:"The Drennik passport office has been on strike for five weeks. He risks losing his job."},
+  facts:[{id:"expired",text:"Passport expired on 2031.10.19",doc:"passport.expires"},{id:"knew",text:"He knew it had expired"},{id:"strike",text:"Passport office on strike at home"},{id:"bribe",text:"Offered cigarettes as a bribe"}],
+  persona:`Public story: you deliver a truck of furniture parts to a warehouse in Kessel City and drive home in three days. You sleep in your cab at the depot.
+The truth you would rather hide: you KNOW your passport expired on 2031.10.19. The passport office in Drennik has been on strike for five weeks, so you could not renew it. If you miss this delivery your company will fire you. You have a wife and three kids.
+Personality: gruff, practical, calls the inspector "chief". First you play it down ("a few days, nobody checks"). If pressed, you get angry about the strike and the unfairness. If the inspector seems ready to refuse you, in desperation you hint that there is a carton of cigarettes in your cab "for a friend".`,
+  secrets:`knew = you admit you knew the passport expired; strike = you explain the passport office strike; bribe = you hint at the cigarettes as a gift`,
+  mock:[[/expir|valid|date|passport|october|10\.19/i,[["nervous","rubs the back of his neck","Expired? It's a few days, chief. Nobody checks that close."],["angry","slaps the counter","Fine, I knew! The passport office in Drennik has been on strike for five weeks. What was I supposed to do?",["knew","strike"]]]],
+        [/purpose|why|work|cargo|deliver|truck/i,[["calm","nods toward his truck","Furniture parts for a warehouse in Kessel City. Back home in three days."]]],
+        [/sorry|deny|can'?t|cannot|rule|refuse|go back/i,[["angry","leans toward the glass","If I miss this delivery, I lose my job. Three kids, chief."],["nervous","lowers his voice","Look... there's a carton of cigarettes in my cab. For a friend. Nobody needs to know.",["bribe"]]]],
+        [/stay|where|sleep/i,[["calm","shrugs","In my cab, at the depot. Same as always."]]]],
+  mockAny:[["calm","shrugs","I just drive the truck, chief."]]},
+
+{ id:"t3", name:"Tomas Marek", last:"MAREK", first:"TOMAS", age:34, sex:"M", nation:"VELMORA",
+  passport:{no:"VL-55821", born:"1997.04.12", job:"LABORER", expires:"2033.08.30"},
+  permit:{kind:"permit", name:"MAREK, TOMAS", no:"VL-55821", purpose:"WORK", duration:"90 DAYS"},
+  truth:{job:"SAWMILL WORKER", purpose:"WORK", stated:"TOURISM",
+    who:"Hired for 90 days at the Halvek Timber sawmill. He claimed to be a tourist.",
+    note:"A broker named Vos sold him the permit and told him to say 'tourist'. He owes Vos 800 crowns."},
+  facts:[{id:"mismatch",text:"Permit says WORK, he said tourism",doc:"permit.purpose"},{id:"job",text:"He has a job at the sawmill"},{id:"broker",text:"A broker told him to lie"}],
+  persona:`Public story (a lie): you are here for tourism, to see the lakes. You will stay at "a guesthouse near the lakes" (you cannot name it).
+The truth: you have a 90-day job at the Halvek Timber sawmill outside Kessel City and will sleep in the workers' dormitory. A broker named Vos sold you the entry permit and told you to say "tourist" because the work line gets more questions. You owe Vos 800 crowns. You send money home to your two daughters.
+Personality: polite, anxious, bad liar, fidgets with his cap. Keep the tourism story at first. When the inspector points out that the permit says WORK, first make a weak excuse (a clerk's mistake, maybe helping a friend a little). If the inspector presses again or shows understanding, admit the job, and later the broker.`,
+  secrets:`job = you admit the sawmill job; broker = you admit the broker Vos told you to lie`,
+  mock:[[/work|permit|job|says|contradict|lie|lying|why does/i,[["nervous","wipes his forehead","Work? That must be the clerk's mistake. Maybe I help a friend a little. Nothing serious."],["relieved","lowers his head","Okay. I have a job at Halvek Timber, at the sawmill. A man called Vos sold me the permit. He told me to say tourist.",["job","broker"]]]],
+        [/purpose|why|visit|reason|here for/i,[["nervous","grips his cap","Tourism. Just tourism. I want to see the lakes, that's all."]]],
+        [/stay|where|hotel|address|plan/i,[["confused","glances away","A guesthouse... near the lakes. I don't remember the name."]]],
+        [/long|days|90|ninety/i,[["nervous","forces a smile","Ninety days. The lakes are very... big."]]]],
+  mockAny:[["nervous","fidgets with his cap","I don't want any trouble, sir."]]},
+
+{ id:"t4", name:"Nadia Sorel", last:"SOREL", first:"NADIA", age:33, sex:"F", nation:"SOLVANE",
+  passport:{no:"SV-30962", born:"1998.09.05", job:"PHOTOGRAPHER", expires:"2035.06.01"},
+  permit:{kind:"permit", name:"SOREL, NADIA", no:"SV-30962", purpose:"TOURISM", duration:"10 DAYS"},
+  truth:{job:"JOURNALIST", purpose:"REPORTING", stated:"TOURISM",
+    who:"An investigative journalist for The Solvane Courier, with no press pass.",
+    note:"She came to report on a chemical spill at the Kessel river plant, and to meet a worker who leaked it."},
+  facts:[{id:"journalist",text:"She is a journalist"},{id:"spill",text:"Here to report on the river plant spill"},{id:"source",text:"Meeting a secret source"}],
+  persona:`Public story (a cover): you are a landscape photographer on a 10-day tourist trip to shoot the autumn mountains and waterfalls. You stay at Hotel Brannik near the station.
+The truth: you are an investigative journalist for The Solvane Courier. You are here to report on a chemical spill at the Kessel river chemical plant that the authorities called "minor". On Friday you meet a plant worker who leaked documents to you. Your press card is sewn into your coat lining. Your press pass application was refused.
+Personality: calm, charming, sharp, answers questions with questions, never panics early. Deny being a journalist at first. If the inspector mentions the river plant or catches a detail that does not fit, become guarded or irritated. Admit the truth only when clearly cornered, and then argue that people deserve to know.`,
+  secrets:`journalist = you admit you are a journalist; spill = you admit you are here about the chemical spill; source = you admit you are meeting a source`,
+  mock:[[/journalist|press|report|newspaper|news|courier|write/i,[["angry","narrows her eyes","Do I look like a journalist? I shoot rocks and trees, Inspector."],["nervous","touches her coat lining","Fine. I write for The Solvane Courier. People here deserve the truth.",["journalist"]]]],
+        [/river|plant|chemical|spill|factory/i,[["confused","tilts her head","A plant? I'm here for the waterfalls."],["nervous","drops her voice","There was a spill at the Kessel plant. They called it minor. I'm meeting a worker who says otherwise.",["spill","source"]]]],
+        [/camera|photo|equipment|bag|gear/i,[["calm","pats her camera strap","Two cameras and far too many batteries. Mountains eat batteries."]]],
+        [/purpose|why|visit|reason|here for/i,[["calm","smiles politely","Photography. The mountains are spectacular this time of year."]]],
+        [/stay|where|hotel/i,[["calm","checks her watch","Hotel Brannik, near the station. Ten nights."]]]],
+  mockAny:[["calm","raises an eyebrow","Is there a reason you're so curious, Inspector?"]]},
+
+{ id:"t5", name:"Mira Hollis", last:"HOLLIS", first:"MIRA", age:28, sex:"F", nation:"OSTRIN",
+  passport:{no:"OS-61145", born:"2003.03.14", job:"NURSE", expires:"2032.03.14"},
+  permit:{kind:"letter", head:"ST. BRENNA HOSPITAL", patient:"ELENA HOLLIS", proc:"HEART SURGERY", when:"11.04 · 08:00"},
+  truth:{job:"NURSE", purpose:"FAMILY EMERGENCY", stated:"FAMILY EMERGENCY",
+    who:"A night-shift nurse whose mother is in hospital in Kessel City.",
+    note:"Her story was true. Her mother's surgery is tomorrow at 08:00.", dilemma:true},
+  facts:[{id:"nopermit",text:"She has no entry permit",doc:"permit.head"},{id:"surgery",text:"Her mother's surgery is tomorrow"},{id:"applied",text:"She applied for a permit but got no answer"}],
+  persona:`You have NO entry permit. You only have your passport and a letter from St. Brenna Hospital, Kessel City.
+The truth (you are honest): your mother Elena had a heart attack two days ago. She has emergency heart surgery tomorrow at 08:00 at St. Brenna Hospital. You applied for an emergency permit two days ago and got no answer; they said it takes ten days. You are a nurse in Ostrin and came straight from a night shift. You will sleep in the hospital waiting room.
+Personality: exhausted, polite, desperate, honest. You never lie. You beg, explain, and may break down. If treated coldly you may snap about the bureaucracy, then apologise. If the inspector shows mercy you are overwhelmed with relief.`,
+  secrets:`surgery = you explain your mother's surgery; applied = you say you applied for a permit with no answer`,
+  mock:[[/permit|papers|document|missing|no permit|without/i,[["nervous","pushes the letter forward","I applied for an emergency permit two days ago. No answer. They said ten days.",["applied"]],["angry","her voice cracks","Ten days! She is in surgery tomorrow morning. Should I wait for the funeral instead?"]]],
+        [/why|purpose|visit|letter|hospital|mother|reason/i,[["nervous","her hands shake","My mother had a heart attack. Emergency surgery tomorrow at eight, at St. Brenna.",["surgery"]]]],
+        [/stay|where|sleep/i,[["calm","tries to steady her voice","At the hospital. I'll sleep in the waiting room."]]],
+        [/ok|okay|fine|allow|let you|go ahead/i,[["relieved","covers her mouth","Thank you. Thank you, I..."]]]],
+  mockAny:[["nervous","wipes her eyes","Please. I came straight from a night shift. I just need to see her."]]}
+];
+const EMO = ["calm","nervous","confused","angry","relieved"];
+
+/* =================== Rules engine: the verdict comes from fixed data, never from the model =================== */
+function ruleCheck(t){
+  const v=[];
+  if (t.passport.expires < TODAY) v.push(`Passport expired on ${t.passport.expires}.`);
+  if (t.permit.kind!=="permit") v.push("No entry permit.");
+  else {
+    if (t.permit.name !== `${t.last}, ${t.first}`) v.push("Permit name does not match the passport.");
+    if (t.permit.no !== t.passport.no) v.push("Permit number does not match the passport.");
+    if (t.truth.stated !== t.permit.purpose) v.push(`Said ${t.truth.stated.toLowerCase()}, permit says ${t.permit.purpose.toLowerCase()}.`);
+    else if (t.truth.purpose !== t.permit.purpose) v.push(`Real purpose is ${t.truth.purpose.toLowerCase()}, not ${t.permit.purpose.toLowerCase()}.`);
+  }
+  if (t.truth.job==="JOURNALIST") v.push("Journalist without a press pass.");
+  return {correct: v.length ? "DENIED" : "APPROVED", reasons: v};
+}
+
+/* =================== Prompt for one traveler =================== */
+function docText(t){
+  const p=t.passport;
+  let s=`PASSPORT (${t.nation}): ${t.last}, ${t.first} · born ${p.born} · sex ${t.sex} · occupation ${p.job} · no. ${p.no} · expires ${p.expires}`;
+  if (t.permit.kind==="permit") s+=`\nENTRY PERMIT: ${t.permit.name} · passport no. ${t.permit.no} · purpose ${t.permit.purpose} · duration ${t.permit.duration}`;
+  else s+=`\nNO ENTRY PERMIT. Hospital letter: ${t.permit.head}, patient ${t.permit.patient}, ${t.permit.proc}, ${TODAY.slice(0,4)}.${t.permit.when}`;
+  return s;
+}
+function systemPrompt(t){
+  return `You are ${t.name}, ${t.age}, a traveler from ${t.nation}, standing at the Kessel Gate border booth. Today is ${TODAY}. The border inspector questions you through the glass. Stay in character. Never say you are an AI. Your documents are fixed and you cannot change them.
+
+Your documents (the inspector can see them):
+${docText(t)}
+
+${t.persona}
+
+Secret ids: ${t.secrets}
+
+Never mention facts the inspector has no way to know unless your character would say them. Remember everything you already said and stay consistent, unless you decide to change your story.
+
+Reply with ONE line of JSON and nothing else:
+{"emotion":"calm|nervous|confused|angry|relieved","action":"a short gesture, max 6 words","dialogue":"1 to 3 short spoken sentences","reveal":[]}
+In "reveal" list the secret ids you admit in THIS reply, or [] if none. Always answer in English.`;
+}
+
+/* =================== State =================== */
+const $=id=>document.getElementById(id);
+const P=new URLSearchParams(location.search);
+const S={mode:"pending", model:"loading", modelName:"Edge0-35B", offline:null, idx:Math.max(0,Math.min(4,(+P.get("start")||1)-1)),
+  t:null, msgs:[], busy:false, flags:new Set(), found:new Set(), emo:"calm", q:0, results:[], stamped:false, perf:"", thinkTimer:null};
+
+/* =================== Brain: phone app (Edge0Native), local server on a computer (?llm=), or scripted demo =================== */
+const Brain={pending:new Map(), seq:0,
+  init(){
+    if (window.Edge0Native){
+      S.mode="native";
+      window.Edge0Bridge={
+        onStatus:p=>{ S.model=p.state; if(p.model) S.modelName=p.model; S.err=p.message||p.error||""; renderStatus(); },
+        onToken:p=>{ const c=Brain.pending.get(p.id); if(c){ if(!c.first) c.first=performance.now(); c.n++; c.text+=p.text; c.onText(c.text);} },
+        onDone:p=>{ const c=Brain.pending.get(p.id); if(!c) return; Brain.pending.delete(p.id);
+          if (p.error || p.stateValid===false) c.reject(new Error(p.error||"state")); else c.resolve({text:c.text, m:metrics(c,p.metrics)}); },
+        onMemory:()=>{}, onNetwork:p=>{ S.offline=!!p.offline; renderStatus(); }
+      };
+      try{ if(typeof Edge0Native.isOffline==="function") S.offline=!!Edge0Native.isOffline(); }catch(e){}
+      Edge0Native.load(); renderStatus(); return;
+    }
+    if (P.get("llm")){ S.mode="http"; S.modelName=P.get("name")||"Edge0-35B"; S.model="loading"; renderStatus(); httpPing(); return; }
+    S.mode="mock"; S.model="ready"; renderStatus();
+  },
+  generate(messages,onText){
+    const c={text:"",onText,n:0,first:0,t0:performance.now()};
+    if (S.mode==="native") return new Promise((resolve,reject)=>{ const id=String(++this.seq); Object.assign(c,{resolve,reject}); this.pending.set(id,c);
+      Edge0Native.generate(id, JSON.stringify({messages, maxTokens:150, temperature:0.7})); });
+    if (S.mode==="http") return httpGen(messages,c);
+    return mockGen(c);
+  },
+  reset(){ if (S.mode==="native") try{ Edge0Native.reset(); }catch(e){} }
+};
+function metrics(c,m){ m=m||{}; const now=performance.now();
+  const ttft=(c.first||now)-c.t0, tps=m.decodeTokensPerSecond || (c.n>1 ? (c.n-1)/((now-c.first)/1000) : 0);
+  return {ttft:ttft/1000, tps}; }
+/* ?llm= mode (e.g. a standalone app talking to the Edge0 model service on the same phone): check the server answers before play */
+function onPhoneHttp(){ try{ return S.mode==="http" && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(new URL(P.get("llm")).hostname) && TOUCH; }catch(e){ return false; } }
+async function httpPing(){
+  const base=P.get("llm").replace(/\/$/,""), ac=new AbortController(), to=setTimeout(()=>ac.abort(),4000);
+  try{ const r=await fetch(base+"/v1/models",{signal:ac.signal}); clearTimeout(to); if(!r.ok && r.status!==404) throw new Error("HTTP "+r.status); S.model="ready"; S.err=""; }
+  catch(e){ clearTimeout(to); S.model="error"; S.err=""; setTimeout(httpPing,5000); }
+  renderStatus();
+}
+async function httpGen(messages,c){
+  const url=P.get("llm").replace(/\/$/,"")+"/v1/chat/completions";
+  const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:P.get("model")||"edge0-35b",messages,max_tokens:150,temperature:0.7,stream:true})});
+  const rd=r.body.getReader(), dec=new TextDecoder(); let buf="";
+  for(;;){ const {done,value}=await rd.read(); if(done) break; buf+=dec.decode(value,{stream:true});
+    let i; while((i=buf.indexOf("\n"))>=0){ const ln=buf.slice(0,i).trim(); buf=buf.slice(i+1);
+      if(!ln.startsWith("data:")) continue; const d=ln.slice(5).trim(); if(d==="[DONE]") continue;
+      try{ const tok=JSON.parse(d).choices[0].delta.content||""; if(tok){ if(!c.first) c.first=performance.now(); c.n++; c.text+=tok; c.onText(c.text);} }catch(e){} } }
+  return {text:c.text, m:metrics(c)};
+}
+/* Scripted stand-in. Only when the page is opened outside the phone app with no ?llm=. Labelled on screen. */
+function mockGen(c){
+  const t=S.t, u=S.msgs.filter(m=>m.role==="user").pop().content;
+  t._cnt=t._cnt||{};
+  let pick=null;
+  for (const [re,arr] of t.mock){ if(re.test(u)){ const k=String(re); const n=t._cnt[k]||0; t._cnt[k]=n+1; pick=arr[Math.min(n,arr.length-1)]; break; } }
+  if(!pick){ t._any=(t._any||0)+1; pick=t.mockAny[t._any%t.mockAny.length]; }
+  const [emotion,action,dialogue,reveal=[]]=pick;
+  const out=JSON.stringify({emotion,action,dialogue,reveal});
+  const parts=out.match(/.{1,4}/g), wait=+(P.get("delay")||1400), step=+(P.get("step")||45);
+  return new Promise(res=>{ let i=0; setTimeout(function tick(){ if(i<parts.length){ if(!c.first) c.first=performance.now(); c.n++; c.text+=parts[i++]; c.onText(c.text); setTimeout(tick,step);} else res({text:c.text,m:{ttft:wait/1000,tps:5.2}}); },wait); });
+}
+
+/* =================== Sound: music loop, effects, typing blips (all files are local) =================== */
+const SND={on:!P.has("mute"), music:null, ctx:null, fx:{}, last:0, log:[], started:false,
+  init(){ this.music=new Audio(`sound/music${P.get("music")||"4"}.mp3`); this.music.loop=true; this.music.volume=.16;
+    ["stamp","paper","buzzer","steps","correct","wrong","flag"].forEach(k=>{ this.fx[k]=new Audio(`sound/${k}.mp3`); this.fx[k].preload="auto"; });
+    this.btn(); },
+  start(){ this.started=true; try{ this.ctx=this.ctx||new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} if(this.on) this.music.play().catch(()=>{}); },
+  play(k,v=1){ this.log.push([k,performance.now()]); if(!this.on||!this.fx[k]) return; const a=this.fx[k].cloneNode(); a.volume=v; a.play().catch(()=>{}); },
+  blip(){ const now=performance.now(); if(now-this.last<55) return; this.last=now; this.log.push(["blip",now]);
+    if(!this.on||!this.ctx) return; const c=this.ctx, o=c.createOscillator(), g=c.createGain();
+    o.type="square"; o.frequency.value=520+Math.random()*160; g.gain.setValueAtTime(.035,c.currentTime); g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+.04);
+    o.connect(g).connect(c.destination); o.start(); o.stop(c.currentTime+.045); },
+  duck(b){ if(this.music) this.music.volume=b?.07:.16; },
+  toggle(){ this.on=!this.on; if(this.on&&this.started) this.music.play().catch(()=>{}); else this.music.pause(); this.btn(); },
+  btn(){ const b=$("sndbtn"); if(b) b.textContent=this.on?"♪ ON":"♪ OFF"; }
+};
+
+/* =================== Parse the model's JSON while it streams =================== */
+const unesc=s=>s.replace(/\\$/,"").replace(/\\n/g," ").replace(/\\"/g,'"').replace(/\\\\/g,"\\");
+function parseOut(s){
+  const o={}; let m;
+  if((m=s.match(/"emotion"\s*:\s*"([a-zA-Z]+)"/))) o.emotion=m[1].toLowerCase();
+  if((m=s.match(/"action"\s*:\s*"((?:[^"\\]|\\.)*)("?)/))) o.action=unesc(m[1]);
+  if((m=s.match(/"dialogue"\s*:\s*"((?:[^"\\]|\\.)*)("?)/))) { o.dialogue=unesc(m[1]); o.done=!!m[2]; }
+  if((m=s.match(/"reveal"\s*:\s*\[([^\]]*)\]/))) o.reveal=(m[1].match(/[a-z_]+/gi)||[]).map(x=>x.toLowerCase());
+  if(o.dialogue===undefined && s.trim() && !/^\s*[{`]/.test(s)) o.dialogue=s.replace(/\[\[.*?\]\]/g,"").trim(); // model ignored the format: show its words
+  return o;
+}
+
+/* =================== Rendering =================== */
+function renderStatus(){
+  const dot=$("dot"), td=$("tdot");
+  const ready=S.model==="ready", fail=S.model==="error"||S.model==="none";
+  [dot,td].forEach(d=>{ d.className="dot"+(ready?"":fail?" off":" load"); });
+  const phone = S.mode==="native" || onPhoneHttp();
+  const where = phone ? "ON-DEVICE" : S.mode==="http" ? "LOCAL" : "DEMO";
+  const failMsg = S.err || (phone ? "Can't reach Edge0-35B on this phone. Open the Edge0 app, make sure the model is loaded, then come back." : "Can't reach the model server.");
+  $("mstat").textContent = `${S.modelName.toUpperCase()} · ${ready? where : fail ? "ERROR" : "LOADING"}${S.offline? " · OFFLINE" : ""}`;
+  $("tstat").textContent = ready ? `${S.modelName} ready · ${phone?"running on this phone":S.mode==="http"?"local server":"demo mode"}${S.offline?" · offline":""}` : fail ? failMsg : `Loading ${S.modelName}…`;
+  if (S.mode==="mock"){ $("demo").hidden=false; $("demo").textContent="DEMO · SCRIPTED REPLIES · NO MODEL CONNECTED"; }
+}
+/* Phone layout: keep clear of the status bar (top) and the gesture bar (bottom), so a screen recording shows the whole game.
+   ?top=N&bottom=N override (CSS px). If the app already pads the WebView, load with ?top=0&bottom=0. */
+const TOUCH = !!window.Edge0Native || matchMedia("(pointer:coarse)").matches;
+const SAFE = (()=>{ const pr=document.createElement("div");
+  pr.style.cssText="position:fixed;visibility:hidden;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)";
+  document.body.appendChild(pr); const cs=getComputedStyle(pr), et=parseFloat(cs.paddingTop)||0, eb=parseFloat(cs.paddingBottom)||0; pr.remove();
+  return { top: P.has("top") ? +P.get("top") : Math.max(et, TOUCH?40:0), bottom: P.has("bottom") ? +P.get("bottom") : Math.max(eb, TOUCH?18:0) }; })();
+let fullH=innerHeight, fullW=innerWidth, lastS=0;
+function fit(){
+  const W=innerWidth, H=innerHeight, kb = document.activeElement===$("in") && W===fullW && H<fullH*0.8 && lastS;
+  let s, x, y;
+  if (kb){ s=lastS; x=(W-430*s)/2; y=H-932*s; }            // keyboard open: same size, game bottom sits on the keyboard
+  else { fullH=H; fullW=W; const avail=H-SAFE.top-SAFE.bottom; s=Math.min(W/430, avail/932); lastS=s; x=(W-430*s)/2; y=SAFE.top+(avail-932*s)/2; }
+  $("wrap").style.transform=`translate(${x}px,${y}px) scale(${s})`;
+}
+addEventListener("resize",fit); fit();
+
+function fld(key,label,val,cls=""){ return `<div class="fl ${cls}" data-k="${key}" data-l="${label}" data-v="${val}"><b>${label}</b>${val}</div>`; }
+function renderDocs(){
+  const t=S.t, p=t.passport;
+  let h=`<div class="doc pass" id="passdoc"><div class="h">PASSPORT · ${t.nation}</div>
+    <div class="b"><div class="ph" style="background-image:url(img/${t.id}_calm.jpg)"></div>
+    <div>${fld("passport.name","NAME",`${t.last}, ${t.first}`)}${fld("passport.born","BORN",p.born)}${fld("passport.sex","SEX",t.sex)}</div></div>
+    <div class="grid">${fld("passport.job","OCCUPATION",p.job)}${fld("passport.no","NO.",p.no)}${fld("passport.expires","EXPIRES",p.expires)}</div></div>`;
+  if (t.permit.kind==="permit") h+=`<div class="doc perm"><div class="h">ENTRY PERMIT</div><div class="grid">
+      ${fld("permit.name","NAME",t.permit.name)}${fld("permit.no","PASSPORT NO.",t.permit.no)}${fld("permit.purpose","PURPOSE",t.permit.purpose)}${fld("permit.duration","DURATION",t.permit.duration)}</div><div class="seal">MIN. OF ENTRY</div></div>`;
+  else h+=`<div class="doc perm letter"><div class="h fl" data-k="permit.head" data-l="ENTRY PERMIT" data-v="MISSING">${t.permit.head}</div><div class="grid">
+      ${fld("permit.patient","PATIENT",t.permit.patient)}${fld("permit.proc","PROCEDURE",t.permit.proc)}${fld("permit.when","DATE",t.permit.when)}</div></div>`;
+  h+=`<span class="rulesbtn" id="rulesbtn">RULES</span>`;
+  const d=$("desk"); d.className="desk"; d.innerHTML=h; void d.offsetWidth; d.className="desk in";
+  d.querySelectorAll(".fl").forEach(el=>el.onclick=()=>flagField(el));
+  $("rulesbtn").onclick=showRules;
+}
+function flagField(el){
+  if(S.stamped) return;
+  const k=el.dataset.k; el.classList.toggle("flag");
+  if(el.classList.contains("flag")) S.flags.add(k); else S.flags.delete(k);
+  const fact=S.t.facts.find(f=>f.doc===k);
+  if(fact && el.classList.contains("flag") && !S.found.has(fact.id)){ S.found.add(fact.id); note("DISCREPANCY NOTED"); SND.play("flag",.8); }
+  if(el.classList.contains("flag") && !S.busy){
+    const q = k==="permit.head" ? "Where is your entry permit?" : k==="passport.expires" ? `Your passport expired on ${el.dataset.v}.` : k==="permit.purpose" ? `Your permit says you are here for ${el.dataset.v}.` : k.startsWith("permit.") ? `Your permit says ${el.dataset.l.toLowerCase()}: ${el.dataset.v}.` : `Your passport says ${el.dataset.l.toLowerCase()}: ${el.dataset.v}.`;
+    $("in").value=q; $("in").focus();
+  }
+}
+function note(txt){ const n=document.createElement("div"); n.className="note"; n.textContent=txt; $("desk").appendChild(n); setTimeout(()=>n.remove(),1400); }
+function setEmotion(e){
+  if(!EMO.includes(e)) e="calm";
+  const changed=e!==S.emo; S.emo=e;
+  const f=$("face"), m=$("mood"); m.hidden=false; m.className="mood "+e; m.textContent=e.toUpperCase();
+  if(!changed) return;
+  m.classList.add("pop");
+  f.src=`img/${S.t.id}_${e}.jpg`;
+  const b=$("booth"); b.classList.remove("shake","tremble","enter"); void b.offsetWidth;
+  if(e==="angry") b.classList.add("shake"); else if(e==="nervous"||e==="confused") b.classList.add("tremble");
+}
+function setLine(o,streaming){
+  let h="";
+  if(o.action) h+=`<span class="act">*${esc(o.action)}*</span> `;
+  if(o.dialogue!==undefined) h+=esc(o.dialogue);
+  if(streaming) h+=`<span class="cur"></span>`;
+  $("line").innerHTML=h||`<span class="cur"></span>`;
+  const say=$("say"); say.classList.toggle("long", ((o.action||"")+(o.dialogue||"")).length>150); say.scrollTop=say.scrollHeight;
+}
+function sysLine(h){ $("say").classList.remove("long"); $("line").innerHTML=h; }
+const esc=s=>String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+function setChips(){
+  const base=["What is the purpose of your visit?","Where will you stay?","How long will you stay?","Anything to declare?","Are you telling me the truth?"];
+  $("chips").innerHTML=base.map(q=>`<span class="chip">${q}</span>`).join("");
+  $("chips").querySelectorAll(".chip").forEach(c=>c.onclick=()=>{ $("in").value=c.textContent; send(); });
+}
+function lock(b){ S.busy=b; $("go").disabled=b; ["sa","sd"].forEach(id=>$(id).classList.toggle("dis", b||S.stamped||!S.t)); }
+
+/* =================== Flow =================== */
+function nextTraveler(){
+  const t=T[S.idx]; S.t=t; t._cnt={}; t._any=0;
+  S.msgs=[{role:"system",content:systemPrompt(t)}]; S.flags=new Set(); S.found=new Set(); S.emo=""; S.q=0; S.stamped=false;
+  Brain.reset();
+  $("qn").textContent=`TRAVELER ${S.idx+1} / ${T.length}`; $("qc").textContent="Q 0"; $("perf").textContent="";
+  $("queue").style.backgroundPosition=`${50+S.idx*6}% 60%`;
+  const b=$("booth"); b.classList.remove("leave"); setEmotion("calm"); const f=$("face"); f.classList.remove("out"); void b.offsetWidth; b.classList.add("enter");
+  $("who").textContent=`${t.first[0]}. ${t.last}`;
+  SND.play("buzzer",.7); setTimeout(()=>SND.play("paper",.8),250);
+  sysLine(`<span class="sys">*slides ${t.permit.kind==="permit"?"passport and permit":"passport and a letter"} under the glass*</span>`);
+  renderDocs(); setChips(); lock(false); $("histbtn").hidden=false;
+}
+async function send(){
+  const q=$("in").value.trim(); if(!q||S.busy||S.stamped||!S.t) return;
+  if(S.model!=="ready"){ sysLine(`<span class="wait">*${S.model==="error"||S.model==="none" ? esc($("tstat").textContent) : esc(S.modelName)+" is still loading on this device. Try again in a moment."}*</span>`); return; }
+  $("in").value=""; $("in").blur(); S.q++; $("qc").textContent=`Q ${S.q}`;   // blur closes the phone keyboard so the reply is visible
+  S.msgs.push({role:"user",content:q}); lock(true);
+  const t0=Date.now(); $("perf").textContent="";
+  const asked=`<span class="wait">“${esc(q)}”</span>`, where=(S.mode==="native"||onPhoneHttp())?"on this phone, offline":S.mode==="http"?"on this computer":"";
+  sysLine(asked); $("booth").classList.add("think");
+  S.thinkTimer=setInterval(()=>{ const sec=Math.round((Date.now()-t0)/1000);
+    $("perf").textContent=`${S.modelName.toUpperCase()} THINKING ${sec}S`;
+    if(where && sec>=5) sysLine(asked+`<span class="hint">*thinking… ${S.modelName} is writing this answer ${where}*${sec>=45?" First answers can take a minute or two.":""}</span>`);
+  },250);
+  let first=true; SND.duck(true);
+  try{
+    const r=await Brain.generate(S.msgs, txt=>{
+      if(first){ first=false; clearInterval(S.thinkTimer); $("booth").classList.remove("think"); $("perf").textContent="GENERATING…"; }
+      const o=parseOut(txt); if(o.emotion) setEmotion(o.emotion); setLine(o,true); if(o.dialogue) SND.blip();
+    });
+    clearInterval(S.thinkTimer); $("booth").classList.remove("think");
+    if(!r.text.trim()) throw new Error("empty reply");
+    const o=parseOut(r.text); if(o.emotion) setEmotion(o.emotion);
+    if(!o.dialogue) o.dialogue=r.text.replace(/"?(emotion|action|dialogue|reveal)"?\s*:/g," ").replace(/[{}"\[\]`]/g,"").replace(/\s+/g," ").trim(); // broken format: still show the words
+    setLine(o,false);
+    (o.reveal||[]).forEach(id=>{ if(S.t.facts.some(f=>f.id===id&&!f.doc)) S.found.add(id); });
+    S.msgs.push({role:"assistant",content:r.text.trim()});
+    $("perf").textContent=`1ST TOKEN ${r.m.ttft.toFixed(1)}S · ${r.m.tps.toFixed(2)} TOK/S`;
+    save();
+  }catch(e){ clearInterval(S.thinkTimer); $("booth").classList.remove("think"); S.msgs.pop(); S.q--; $("qc").textContent=`Q ${S.q}`;
+    sysLine(`<span class="wait">*no answer this time (${esc(e.message)}). Ask again.*</span>`); $("perf").textContent=""; }
+  SND.duck(false); lock(false);
+}
+function stamp(kind){
+  if(S.busy||S.stamped||!S.t) return; S.stamped=true; lock(false);
+  const pass=$("passdoc"), m=document.createElement("div");
+  m.className="stampmark "+(kind==="APPROVED"?"a":"d"); m.textContent=kind; pass.appendChild(m);
+  SND.play("stamp"); try{ navigator.vibrate && navigator.vibrate(40); }catch(e){} const d=$("desk"); d.classList.remove("thump"); void d.offsetWidth; d.classList.add("thump");
+  setTimeout(()=>{ d.classList.add("out"); SND.play("paper",.7); },900);
+  setTimeout(()=>{ const b=$("booth"); b.classList.remove("enter","shake","tremble"); void b.offsetWidth; b.classList.add("leave"); $("mood").hidden=true; SND.play("steps",.7);
+    sysLine(`<span class="sys">*takes the papers and walks ${kind==="APPROVED"?"through the gate":"back down the road"}*</span>`); },1300);
+  setTimeout(()=>reveal(kind),2300);
+}
+function reveal(kind){
+  const t=S.t, rc=ruleCheck(t), right=kind===rc.correct;
+  let head, cls;
+  if(right){ head="CORRECT"; cls="ok"; } else if(t.truth.dilemma && kind==="APPROVED"){ head="AGAINST THE RULES"; cls="warn"; } else { head="WRONG CALL"; cls="no"; }
+  S.results.push({id:t.id,kind,right,found:t.facts.filter(f=>S.found.has(f.id)).length,total:t.facts.length});
+  $("card").innerHTML=`<h1>${t.name.toUpperCase()}</h1><span class="big ${cls}">${head}</span>
+    <div>You stamped <b>${kind}</b>. The rules say <b>${rc.correct}</b>.</div>
+    ${rc.reasons.length?`<h2>WHY</h2><ul>${rc.reasons.map(r=>`<li>· ${r}</li>`).join("")}</ul>`:`<h2>WHY</h2><ul><li>· Documents valid. Story true.</li></ul>`}
+    <h2>WHO THEY REALLY WERE</h2><div>${t.truth.who}</div><div style="margin-top:6px;color:#5a5240">${t.truth.note}</div>
+    <h2>WHAT YOU UNCOVERED</h2><ul>${t.facts.map(f=>`<li>${S.found.has(f.id)?"✔":"✘"} ${f.text}${S.found.has(f.id)?"":" <i style='color:#8a7f66'>(missed)</i>"}</li>`).join("")}</ul>
+    <button class="btn" id="nextbtn">${S.idx<T.length-1?"NEXT TRAVELER":"END OF SHIFT"}</button>`;
+  SND.play(cls==="ok"?"correct":cls==="warn"?"flag":"wrong",.8);
+  $("ov").classList.remove("hide");
+  if(S.idx<T.length-1) progress({idx:S.idx+1, results:S.results});
+  $("nextbtn").onclick=()=>{ $("ov").classList.add("hide"); if(S.idx<T.length-1){ S.idx++; nextTraveler(); } else summary(); };
+  save(kind);
+}
+function summary(){
+  const ok=S.results.filter(r=>r.right).length, f=S.results.reduce((a,r)=>a+r.found,0), n=S.results.reduce((a,r)=>a+r.total,0);
+  const rank = ok===T.length && f>=n-2 ? "CHIEF INSPECTOR" : ok>=4 ? "SENIOR INSPECTOR" : ok>=3 ? "INSPECTOR" : ok>=2 ? "TRAINEE" : "ON PROBATION";
+  const rows=S.results.map(r=>{ const t=T.find(x=>x.id===r.id);
+    return `<tr><td>${r.right?"✔":"✘"} ${t.name}</td><td style="color:${r.right?"#2f6b2c":"#a3271b"}">${r.kind}</td><td>${r.found}/${r.total}</td></tr>`; }).join("");
+  const by = S.mode==="mock" ? "In this demo the answers were scripted. On the phone, every line is written live by Edge0-35B."
+    : `Every answer today was written live by ${S.modelName}${S.mode==="native"?", running on this phone with no internet":""}. No scripted lines.`;
+  $("card").innerHTML=`<h1>SHIFT OVER</h1><span class="big ${ok>=4?"ok":"warn"}">${ok} / ${S.results.length} CORRECT</span>
+    <div class="rank">RANK: ${rank}</div>
+    <table class="tally">${rows}</table>
+    <div style="margin-top:8px">Secrets uncovered: <b>${f} / ${n}</b></div>
+    <h2>WHO PLAYED THE TRAVELERS</h2><div>${by}</div>
+    <button class="btn" id="againbtn">NEW SHIFT</button>`;
+  $("ov").classList.remove("hide"); progress(null);
+  $("againbtn").onclick=()=>{ $("ov").classList.add("hide"); S.idx=0; S.results=[]; nextTraveler(); };
+}
+function showRules(){
+  $("card").innerHTML=`<h1>RULES OF ENTRY</h1><div style="color:#6e6650">TODAY: ${TODAY}</div><ul style="margin-top:8px">${RULES.map((r,i)=>`<li>${i+1}. ${r}</li>`).join("")}</ul>
+    <h2>HOW TO PLAY</h2><ol>
+      <li>Check the papers on the desk against these rules.</li>
+      <li>Ask the traveler anything. Type it, or tap a suggestion.</li>
+      <li>Tap a line on a document that looks wrong. It gets flagged and turned into a question.</li>
+      <li>Stamp APPROVED or DENIED. The rules decide if you were right, then you see who they really were.</li></ol>
+    <div style="margin-top:8px;color:#6e6650">Every traveler is played live by ${esc(S.modelName)}${S.mode==="native"?" on this phone, offline. Each answer takes a few seconds to think":""}.</div>
+    <button class="btn" id="okbtn">BACK TO WORK</button>`;
+  $("ov").classList.remove("hide"); $("okbtn").onclick=()=>{ $("ov").classList.add("hide"); if(!S.t) nextTraveler(); };
+}
+function showLog(){
+  const rows=S.msgs.slice(1).map(m=>m.role==="user"?`<div class="q">› ${esc(m.content)}</div>`:`<div class="a">${esc((parseOut(m.content).dialogue)||m.content)}</div>`).join("");
+  $("card").innerHTML=`<h1>CONVERSATION</h1><div class="log">${rows||"<i>Nothing asked yet.</i>"}</div><button class="btn" id="okbtn">CLOSE</button>`;
+  $("ov").classList.remove("hide"); $("okbtn").onclick=()=>$("ov").classList.add("hide");
+}
+/* where the player is in the shift, so closing the app does not lose it */
+function progress(p){ try{ const k="kesselgate.progress"; if(p===undefined) return JSON.parse(localStorage.getItem(k)||"null"); if(p===null) localStorage.removeItem(k); else localStorage.setItem(k,JSON.stringify(p)); }catch(e){ return null; } }
+/* conversation history kept on the device */
+function save(kind){
+  try{ const k="kesselgate.v1", all=JSON.parse(localStorage.getItem(k)||"[]");
+    const rec={day:1,traveler:S.t.id,at:new Date().toISOString(),mode:S.mode,msgs:S.msgs.slice(1),found:[...S.found],stamp:kind||null};
+    const i=all.findIndex(r=>r.traveler===rec.traveler && !r.stamp); if(i>=0) all[i]=rec; else all.push(rec);
+    localStorage.setItem(k,JSON.stringify(all.slice(-60))); }catch(e){}
+}
+
+$("go").onclick=send; $("in").addEventListener("keydown",e=>{ if(e.key==="Enter") send(); });
+$("sa").onclick=()=>stamp("APPROVED"); $("sd").onclick=()=>stamp("DENIED");
+$("histbtn").onclick=showLog;
+$("startbtn").onclick=()=>{ SND.start(); $("title").remove(); progress(null); S.results=[]; nextTraveler(); setTimeout(showRules,900); };
+const saved=P.has("start")?null:progress();
+if(saved && saved.idx>0 && saved.idx<T.length){ const c=$("contbtn"); c.hidden=false; c.textContent=`CONTINUE · TRAVELER ${saved.idx+1} / ${T.length}`; $("startbtn").textContent="NEW SHIFT";
+  c.onclick=()=>{ SND.start(); $("title").remove(); S.idx=saved.idx; S.results=saved.results||[]; nextTraveler(); }; }
+document.addEventListener("visibilitychange",()=>{ if(!SND.music) return; if(document.hidden) SND.music.pause(); else if(SND.on&&SND.started) SND.music.play().catch(()=>{}); });
+$("sndbtn").onclick=()=>SND.toggle();
+SND.init();
+T.forEach(t=>EMO.forEach(e=>{ const i=new Image(); i.src=`img/${t.id}_${e}.jpg`; }));
+addEventListener("pointerdown",()=>{ if(!SND.started) SND.start(); },{once:true});
+if(P.has("skip")){ $("title").remove(); }
+setTimeout(()=>{ Brain.init(); if(P.has("skip")) nextTraveler(); }, window.Edge0Native?0:200);
+</script>
+</body></html>
